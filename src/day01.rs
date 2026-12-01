@@ -25,6 +25,18 @@ fn part1(input: &Input) -> u32 {
         .product()
 }
 
+#[aoc(day1, part2)]
+fn part2(input: &Input) -> u32 {
+    input
+        .iter()
+        .counts()
+        .into_iter()
+        .sorted_by_key(|(_, count)| *count)
+        .take(3)
+        .map(|(id, _)| *id)
+        .product()
+}
+
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
@@ -63,5 +75,15 @@ mod tests {
     #[test]
     fn part1_input() {
         assert_eq!(126865256, part1(&parse(include_str!("../input/2026/day1.txt")).unwrap()));
+    }
+
+    #[test]
+    fn part2_example1() {
+        assert_eq!(193050, part2(&parse(EXAMPLE1).unwrap()));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(22929900, part2(&parse(include_str!("../input/2026/day1.txt")).unwrap()));
     }
 }
