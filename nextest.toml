@@ -1,0 +1,2 @@
+[profile.aoc]
+slow-timeout = { period = "1s", terminate-after = 2 }
