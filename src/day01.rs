@@ -12,29 +12,25 @@ fn parse(input: &str) -> Result<Input> {
         .try_collect()
 }
 
-#[aoc(day1, part1)]
-fn part1(input: &Input) -> u32 {
+fn solve(input: &Input, reverse: bool) -> u32 {
     input
         .iter()
         .counts()
         .into_iter()
-        .sorted_by_key(|(_, count)| *count)
-        .rev()
+        .sorted_by_key(|(_, count)| if reverse { usize::MAX - count } else { *count })
         .take(3)
         .map(|(id, _)| *id)
         .product()
 }
 
+#[aoc(day1, part1)]
+fn part1(input: &Input) -> u32 {
+    solve(input, true)
+}
+
 #[aoc(day1, part2)]
 fn part2(input: &Input) -> u32 {
-    input
-        .iter()
-        .counts()
-        .into_iter()
-        .sorted_by_key(|(_, count)| *count)
-        .take(3)
-        .map(|(id, _)| *id)
-        .product()
+    solve(input, false)
 }
 
 #[cfg(test)]
