@@ -1,16 +1,28 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use aoc_runner_derive::{aoc, aoc_generator};
+use itertools::Itertools;
 
-type Input = ();
+type Input = Vec<u32>;
 
-#[aoc_generator(dayX)]
+#[aoc_generator(day1)]
 fn parse(input: &str) -> Result<Input> {
-    unimplemented!()
+    input
+        .lines()
+        .map(|line| line.parse().with_context(|| format!("Invalid container ID: {line}")))
+        .try_collect()
 }
 
-#[aoc(dayX, part1)]
-fn part1(input: &Input) -> usize {
-    unimplemented!()
+#[aoc(day1, part1)]
+fn part1(input: &Input) -> u32 {
+    input
+        .iter()
+        .counts()
+        .into_iter()
+        .sorted_by_key(|(_, count)| *count)
+        .rev()
+        .take(3)
+        .map(|(id, _)| *id)
+        .product()
 }
 
 #[cfg(test)]
@@ -20,18 +32,36 @@ mod tests {
     use super::*;
 
     const EXAMPLE1: &str = indoc! {"
-        XXX
-        XXX
-        XXX
+        57
+        57
+        55
+        57
+        76
+        78
+        57
+        45
+        43
+        78
+        43
+        76
+        43
+        78
+        57
+        45
+        57
+        76
+        43
+        43
+        76
     "};
 
     #[test]
     fn part1_example1() {
-        assert_eq!(0, part1(&parse(EXAMPLE1).unwrap()));
+        assert_eq!(186276, part1(&parse(EXAMPLE1).unwrap()));
     }
 
     #[test]
     fn part1_input() {
-        assert_eq!(0, part1(&parse(include_str!("../input/2025/dayX.txt")).unwrap()));
+        assert_eq!(126865256, part1(&parse(include_str!("../input/2026/day1.txt")).unwrap()));
     }
 }
