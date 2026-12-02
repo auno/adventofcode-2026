@@ -1,6 +1,8 @@
+use std::cmp::Reverse;
+
 use anyhow::{Error, Result, bail};
 use aoc_runner_derive::{aoc, aoc_generator};
-use itertools::Itertools;
+use itertools::{Itertools};
 
 #[derive(Clone, Copy)]
 enum Waypoint {
@@ -77,23 +79,13 @@ fn part1(input: &Input) -> usize {
 
 #[aoc(day2, part2)]
 fn part2(input: &Input) -> usize {
-    let mut counts = input
-        .iter()
-        .map(usize::from)
-        .counts();
-
-    let mut distance = 0;
-
-    while let Some((steps, waypoint)) = (1..=6usize)
-        .rev()
-        .map(|steps| (steps, (distance + steps).rem_euclid(6)))
-        .find(|(_, waypoint)| counts.get(waypoint).copied().unwrap_or_default() > 0)
-    {
-        distance += steps;
-        *counts.entry(waypoint).or_default() -= 1;
-    }
-
-    distance
+    part1(
+        &input
+            .iter()
+            .copied()
+            .sorted_by_key(|w| Reverse((usize::from(w)+5).rem_euclid(6)))
+            .collect_vec()
+    )
 }
 
 #[cfg(test)]
