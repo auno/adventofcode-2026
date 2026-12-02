@@ -1,0 +1,125 @@
+use anyhow::{Error, Result, bail};
+use aoc_runner_derive::{aoc, aoc_generator};
+use itertools::Itertools;
+
+#[derive(Clone, Copy)]
+enum Waypoint {
+    Red = 0,
+    Orange = 1,
+    Yellow = 2,
+    Green = 3,
+    Blue = 4,
+    Violet = 5,
+}
+
+impl TryFrom<char> for Waypoint {
+    type Error = Error;
+
+    fn try_from(value: char) -> std::prelude::v1::Result<Self, Self::Error> {
+        match value {
+            'r' => Ok(Waypoint::Red),
+            'o' => Ok(Waypoint::Orange),
+            'y' => Ok(Waypoint::Yellow),
+            'g' => Ok(Waypoint::Green),
+            'b' => Ok(Waypoint::Blue),
+            'v' => Ok(Waypoint::Violet),
+            _ => bail!("Invalid waypoint: {value}"),
+        }
+    }
+}
+
+impl From<Waypoint> for usize {
+    fn from(value: Waypoint) -> Self {
+        match value {
+            Waypoint::Red => 0,
+            Waypoint::Orange => 1,
+            Waypoint::Yellow => 2,
+            Waypoint::Green => 3,
+            Waypoint::Blue => 4,
+            Waypoint::Violet => 5,
+        }
+    }
+}
+
+impl From<&Waypoint> for usize {
+    fn from(value: &Waypoint) -> Self {
+        Self::from(*value)
+    }
+}
+
+type Input = Vec<Waypoint>;
+
+#[aoc_generator(day2)]
+fn parse(input: &str) -> Result<Input> {
+    input
+        .trim()
+        .chars()
+        .map(Waypoint::try_from)
+        .try_collect()
+}
+
+#[aoc(day2, part1)]
+fn part1(input: &Input) -> usize {
+    let (distance, _) = input
+        .iter()
+        .map(usize::from)
+        .fold((0, 0), |(d, p), w| {
+            let mut steps = (w + 6 - p).rem_euclid(6);
+
+            if steps == 0 {
+                steps = 6;
+            };
+
+            (d + steps, (p + steps).rem_euclid(6))
+        });
+
+    distance
+}
+
+#[cfg(test)]
+mod tests {
+    use indoc::indoc;
+
+    use super::*;
+
+    const EXAMPLE1: &str = indoc! {"
+        obbvb
+    "};
+
+    const EXAMPLE2: &str = indoc! {"
+        roygbv
+    "};
+
+    const EXAMPLE3: &str = indoc! {"
+        vbgyor
+    "};
+
+    const EXAMPLE4: &str = indoc! {"
+        vvvvvv
+    "};
+
+    #[test]
+    fn part1_example1() {
+        assert_eq!(16, part1(&parse(EXAMPLE1).unwrap()));
+    }
+
+    #[test]
+    fn part1_example2() {
+        assert_eq!(11, part1(&parse(EXAMPLE2).unwrap()));
+    }
+
+    #[test]
+    fn part1_example3() {
+        assert_eq!(30, part1(&parse(EXAMPLE3).unwrap()));
+    }
+
+    #[test]
+    fn part1_example4() {
+        assert_eq!(35, part1(&parse(EXAMPLE4).unwrap()));
+    }
+
+    #[test]
+    fn part1_input() {
+        assert_eq!(3880, part1(&parse(include_str!("../input/2026/day2.txt")).unwrap()));
+    }
+}
