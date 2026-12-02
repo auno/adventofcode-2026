@@ -60,20 +60,19 @@ fn parse(input: &str) -> Result<Input> {
 
 #[aoc(day2, part1)]
 fn part1(input: &Input) -> usize {
-    let (distance, _) = input
+    input
         .iter()
         .map(usize::from)
-        .fold((0, 0), |(d, p), w| {
-            let mut steps = (w + 6 - p).rem_euclid(6);
+        .fold(0usize, |distance, waypoint| {
+            let position = distance.rem_euclid(6);
+            let steps = (waypoint + 6 - position).rem_euclid(6);
 
             if steps == 0 {
-                steps = 6;
-            };
-
-            (d + steps, (p + steps).rem_euclid(6))
-        });
-
-    distance
+                distance + 6
+            } else {
+                distance + steps
+            }
+        })
 }
 
 #[aoc(day2, part2)]
