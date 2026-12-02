@@ -76,50 +76,78 @@ fn part1(input: &Input) -> usize {
     distance
 }
 
+#[aoc(day2, part2)]
+fn part2(input: &Input) -> usize {
+    let mut counts = input
+        .iter()
+        .map(usize::from)
+        .counts();
+
+    let mut distance = 0;
+
+    while let Some((steps, waypoint)) = (1..=6usize)
+        .rev()
+        .map(|steps| (steps, (distance + steps).rem_euclid(6)))
+        .find(|(_, waypoint)| counts.get(waypoint).copied().unwrap_or_default() > 0)
+    {
+        distance += steps;
+        *counts.entry(waypoint).or_default() -= 1;
+    }
+
+    distance
+}
+
 #[cfg(test)]
 mod tests {
-    use indoc::indoc;
-
     use super::*;
-
-    const EXAMPLE1: &str = indoc! {"
-        obbvb
-    "};
-
-    const EXAMPLE2: &str = indoc! {"
-        roygbv
-    "};
-
-    const EXAMPLE3: &str = indoc! {"
-        vbgyor
-    "};
-
-    const EXAMPLE4: &str = indoc! {"
-        vvvvvv
-    "};
 
     #[test]
     fn part1_example1() {
-        assert_eq!(16, part1(&parse(EXAMPLE1).unwrap()));
+        assert_eq!(16, part1(&parse("obbvb").unwrap()));
     }
 
     #[test]
     fn part1_example2() {
-        assert_eq!(11, part1(&parse(EXAMPLE2).unwrap()));
+        assert_eq!(11, part1(&parse("roygbv").unwrap()));
     }
 
     #[test]
     fn part1_example3() {
-        assert_eq!(30, part1(&parse(EXAMPLE3).unwrap()));
+        assert_eq!(30, part1(&parse("vbgyor").unwrap()));
     }
 
     #[test]
     fn part1_example4() {
-        assert_eq!(35, part1(&parse(EXAMPLE4).unwrap()));
+        assert_eq!(35, part1(&parse("vvvvvv").unwrap()));
     }
 
     #[test]
     fn part1_input() {
         assert_eq!(3880, part1(&parse(include_str!("../input/2026/day2.txt")).unwrap()));
+    }
+
+    #[test]
+    fn part2_example1() {
+        assert_eq!(32, part2(&parse("rybryb").unwrap()));
+    }
+
+    #[test]
+    fn part2_example2() {
+        assert_eq!(33, part2(&parse("vrvbvg").unwrap()));
+    }
+
+    #[test]
+    fn part2_example3() {
+        assert_eq!(55, part2(&parse("groovyyoyo").unwrap()));
+    }
+
+    #[test]
+    fn part2_example4() {
+        assert_eq!(103, part2(&parse("roygbvroygbvroygbv").unwrap()));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(6391, part2(&parse(include_str!("../input/2026/day2.txt")).unwrap()));
     }
 }
