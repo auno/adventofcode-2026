@@ -14,3 +14,4 @@ naming), you can run any specific day's solution using something like
 | Problem | Stars | Part 1 | Part 2 |
 | ------- | ----- | ------ | ------ |
 | [Day 01](./src/day01.rs) | ⭐⭐ | 05:44:13 | 06:16:00 |
+| [Day 02](./src/day02.rs) | ⭐⭐ | 06:21:54 | 07:20:56 |
