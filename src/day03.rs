@@ -47,6 +47,26 @@ fn part1(input: &Input) -> usize {
         .count() / 2
 }
 
+#[aoc(day3, part2)]
+fn part2(input: &Input) -> usize {
+    input
+        .positions()
+        .into_iter()
+        .array_combinations::<2>()
+        // .filter(|[a, b]| a.0 != b.0 && a.1 != b.1)
+        .filter(|[a, b]| {
+            let dx = b.0 - a.0;
+            let dy = b.1 - a.1;
+
+            let c = Position(b.0 - dy, b.1 + dx);
+            let d = Position(c.0 - dx, c.1 - dy);
+            [a, b, &c, &d]
+                .into_iter()
+                .all(|p| input.get(p) == Some(&Tile::Tree))
+        })
+        .count() / 2
+}
+
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
@@ -134,6 +154,78 @@ mod tests {
         #####
     "};
 
+    const EXAMPLE_11: &str = indoc! {"
+        #...#
+        .....
+        .....
+        .....
+        #...#
+    "};
+
+    const EXAMPLE_12: &str = indoc! {"
+        .#...
+        ....#
+        .....
+        #....
+        ...#.
+    "};
+
+    const EXAMPLE_13: &str = indoc! {"
+        ..#..
+        .....
+        #...#
+        .....
+        ..#..
+    "};
+
+    const EXAMPLE_14: &str = indoc! {"
+        ....#..
+        .......
+        #......
+        .......
+        ......#
+        .......
+        ..#....
+    "};
+
+    const EXAMPLE_15: &str = indoc! {"
+        #..#..#
+        .......
+        .......
+        #..#..#
+        .......
+        .......
+        #..#..#
+    "};
+
+    const EXAMPLE_16: &str = indoc! {"
+        ..#....
+        ....#..
+        .#....#
+        ...#...
+        #....#.
+        ..#....
+        ....#..
+    "};
+
+    const EXAMPLE_17: &str = indoc! {"
+        #.###
+        .##.#
+        ##.##
+        .#.#.
+        .##.#
+    "};
+
+    const EXAMPLE_18: &str = indoc! {"
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+        #######
+    "};
+
     #[test]
     fn part1_example1() {
         assert_eq!(1, part1(&parse(EXAMPLE_01).unwrap()));
@@ -187,5 +279,50 @@ mod tests {
     #[test]
     fn part1_input() {
         assert_eq!(275, part1(&parse(include_str!("../input/2026/day3.txt")).unwrap()));
+    }
+
+    #[test]
+    fn part2_example11() {
+        assert_eq!(1, part2(&parse(EXAMPLE_11).unwrap()));
+    }
+
+    #[test]
+    fn part2_example12() {
+        assert_eq!(1, part2(&parse(EXAMPLE_12).unwrap()));
+    }
+
+    #[test]
+    fn part2_example13() {
+        assert_eq!(1, part2(&parse(EXAMPLE_13).unwrap()));
+    }
+
+    #[test]
+    fn part2_example14() {
+        assert_eq!(1, part2(&parse(EXAMPLE_14).unwrap()));
+    }
+
+    #[test]
+    fn part2_example15() {
+        assert_eq!(6, part2(&parse(EXAMPLE_15).unwrap()));
+    }
+
+    #[test]
+    fn part2_example16() {
+        assert_eq!(6, part2(&parse(EXAMPLE_16).unwrap()));
+    }
+
+    #[test]
+    fn part2_example17() {
+        assert_eq!(5, part2(&parse(EXAMPLE_17).unwrap()));
+    }
+
+    #[test]
+    fn part2_example18() {
+        assert_eq!(196, part2(&parse(EXAMPLE_18).unwrap()));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(906, part2(&parse(include_str!("../input/2026/day3.txt")).unwrap()));
     }
 }
