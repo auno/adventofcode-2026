@@ -1,6 +1,5 @@
 use anyhow::{Error, Result, bail};
 use aoc_runner_derive::{aoc, aoc_generator};
-use itertools::Itertools;
 
 use crate::utils::grid::{Grid, Position};
 
@@ -17,7 +16,7 @@ impl TryFrom<char> for Tile {
         match value {
             '.' => Ok(Self::Ground),
             '#' => Ok(Self::Tree),
-            _ => bail!("Invalid tile: {value}")
+            _ => bail!("Invalid tile: {value}"),
         }
     }
 }
@@ -29,22 +28,25 @@ fn parse(input: &str) -> Result<Input> {
     Grid::parse(input)
 }
 
+fn validate_corresponding_corners(map: &Input, a: &Position, dx: &isize, dy: &isize) -> bool {
+    let b = Position(a.0 + dy, a.1 + dx);
+    let c = Position(b.0 + dx, b.1 - dy);
+    let d = Position(c.0 - dy, c.1 - dx);
+
+    map.get(&b) == Some(&Tile::Tree) && map.get(&c) == Some(&Tile::Tree) && map.get(&d) == Some(&Tile::Tree)
+}
+
 #[aoc(day3, part1)]
 fn part1(input: &Input) -> usize {
     input
         .positions()
         .into_iter()
-        .array_combinations::<2>()
-        .filter(|[a, b]| a.0 != b.0 && a.1 != b.1)
-        .filter(|[a, b]| a.0.abs_diff(b.0) == a.1.abs_diff(b.1))
-        .filter(|[a, b]| {
-            let c = Position(a.0, b.1);
-            let d = Position(b.0, a.1);
-            [a, b, &c, &d]
-                .into_iter()
-                .all(|p| input.get(p) == Some(&Tile::Tree))
+        .filter(|a| input.get(a) == Some(&Tile::Tree))
+        .flat_map(|a| (1..(input.cols::<isize>() - a.1)).map(move |size: isize| (a, size)))
+        .filter(|(a, size)| {
+            validate_corresponding_corners(input, a, size, &0)
         })
-        .count() / 2
+        .count()
 }
 
 #[aoc(day3, part2)]
@@ -52,19 +54,13 @@ fn part2(input: &Input) -> usize {
     input
         .positions()
         .into_iter()
-        .array_combinations::<2>()
-        // .filter(|[a, b]| a.0 != b.0 && a.1 != b.1)
-        .filter(|[a, b]| {
-            let dx = b.0 - a.0;
-            let dy = b.1 - a.1;
-
-            let c = Position(b.0 - dy, b.1 + dx);
-            let d = Position(c.0 - dx, c.1 - dy);
-            [a, b, &c, &d]
-                .into_iter()
-                .all(|p| input.get(p) == Some(&Tile::Tree))
+        .filter(|a| input.get(a) == Some(&Tile::Tree))
+        .flat_map(|a| (1..(input.cols::<isize>() - a.1)).map(move |dx: isize| (a, dx)))
+        .flat_map(|(a, dx)| (0..(input.rows::<isize>() - a.0)).map(move |dy: isize| (a, dx, dy)))
+        .filter(|(a, dx, dy)| {
+            validate_corresponding_corners(input, a, dx, dy)
         })
-        .count() / 2
+        .count()
 }
 
 #[cfg(test)]
@@ -278,7 +274,10 @@ mod tests {
 
     #[test]
     fn part1_input() {
-        assert_eq!(275, part1(&parse(include_str!("../input/2026/day3.txt")).unwrap()));
+        assert_eq!(
+            275,
+            part1(&parse(include_str!("../input/2026/day3.txt")).unwrap())
+        );
     }
 
     #[test]
@@ -323,6 +322,9 @@ mod tests {
 
     #[test]
     fn part2_input() {
-        assert_eq!(906, part2(&parse(include_str!("../input/2026/day3.txt")).unwrap()));
+        assert_eq!(
+            906,
+            part2(&parse(include_str!("../input/2026/day3.txt")).unwrap())
+        );
     }
 }
