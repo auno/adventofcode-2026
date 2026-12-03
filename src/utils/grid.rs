@@ -87,6 +87,10 @@ impl Position {
             Position(i + 1, j + 1),
         ]
     }
+
+    pub fn transpose(&self) -> Position {
+        Position(self.1, self.0)
+    }
 }
 
 #[derive(Clone)]
@@ -218,6 +222,11 @@ impl<T> Grid<T> where T: Clone {
 
     pub fn set(&mut self, &Position(i, j): &Position, value: T) {
         self[(i, j)] = value;
+    }
+
+    pub fn positions(&self) -> impl IntoIterator<Item = Position> {
+        self.into_iter()
+            .map(|(p, _)| p)
     }
 }
 
