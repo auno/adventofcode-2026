@@ -12,31 +12,34 @@ fn parse(input: &str) -> Input {
         .collect_vec()
 }
 
+fn solve_single(barcode: &str) -> Option<usize> {
+    (1..=barcode.len()).find(|&len| {
+        (0..len).all(|offset| {
+            let unique_chars = barcode
+                .chars()
+                .skip(offset)
+                .step_by(len)
+                .filter(|c| *c != '?')
+                .unique()
+                .count();
+
+            unique_chars <= 1
+        })
+    })
+}
+
 #[aoc(day4, part1)]
 fn part1(input: &Input) -> Option<usize> {
     input
         .iter()
-        .map(|barcode| {
-            (1..=barcode.len()).find(|&len| {
-                (0..len).all(|offset| {
-                    let unique_chars = barcode
-                        .chars()
-                        .skip(offset)
-                        .step_by(len)
-                        .filter(|c| *c != '?')
-                        .unique()
-                        .count();
-
-                    unique_chars <= 1
-                })
-            })
-        })
+        .map(&String::as_str)
+        .map(solve_single)
         .sum()
 }
 
 #[aoc(day4, part2)]
 fn part2(input: &Input) -> Option<usize> {
-    part1(&vec![input.join("")])
+    solve_single(&input.join(""))
 }
 
 #[cfg(test)]
