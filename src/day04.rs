@@ -34,6 +34,11 @@ fn part1(input: &Input) -> Option<usize> {
         .sum()
 }
 
+#[aoc(day4, part2)]
+fn part2(input: &Input) -> Option<usize> {
+    part1(&vec![input.join("")])
+}
+
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
@@ -47,6 +52,23 @@ mod tests {
         ??bg?v??
         ??b?????
         ???
+    "};
+
+    const EXAMPLE2: &str = indoc! {"
+        rro??
+        ?g
+        ?g???
+        ??r?????
+        ??g?
+        ??
+        yy?v?o
+        ???v
+        b?g??
+        ?y??v?or
+        ????r?o
+        ??
+        ?????
+        ?r??v?r
     "};
 
     #[test]
@@ -87,5 +109,15 @@ mod tests {
     #[test]
     fn part1_input() {
         assert_eq!(Some(8001), part1(&parse(include_str!("../input/2026/day4.txt"))));
+    }
+
+    #[test]
+    fn part2_example2() {
+        assert_eq!(Some(16), part2(&parse(EXAMPLE2)));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(Some(1597), part2(&parse(include_str!("../input/2026/day4.txt"))));
     }
 }
