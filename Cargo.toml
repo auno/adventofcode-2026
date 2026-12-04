@@ -22,3 +22,6 @@ z3 = { version = "0.25.0", features = ["gh-release"] }
 
 [lints.cargo]
 unused_dependencies = "allow"
+
+[lints.clippy]
+iter_nth_zero = "allow"
