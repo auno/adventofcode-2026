@@ -42,7 +42,7 @@ fn resolve_path_map<SearchNode>(
 
 pub fn shortest_paths_to_target<SearchNode, IsTargetFn> (
     source: SearchNode,
-    neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,
+    neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
 ) -> Option<(usize, PathMap<SearchNode>)> where
     SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
@@ -80,7 +80,7 @@ pub fn shortest_paths_to_target<SearchNode, IsTargetFn> (
 
 pub fn distance_to_target<SearchNode, IsTargetFn> (
     source: SearchNode,
-    neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,
+    neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
 ) -> Option<usize> where
     SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
@@ -106,7 +106,7 @@ pub fn distance_to_target<SearchNode, IsTargetFn> (
 
 pub fn reachable<SearchNode> (
     source: SearchNode,
-    neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,
+    neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
 ) -> HashSet<SearchNode> where
     SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
 {
@@ -120,7 +120,7 @@ pub fn reachable<SearchNode> (
 
 fn distances_impl<SearchNode, IsTargetFn> (
     source: SearchNode,
-    neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,
+    neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
     break_at_target: bool,
 ) -> (Distances<SearchNode>, Vec<SearchNode>) where
@@ -140,7 +140,7 @@ fn distances_impl<SearchNode, IsTargetFn> (
             }
         }
 
-        for (neighbor, cost) in neighbors(&current) {
+        for (neighbor, cost) in neighbors(&current, distance) {
             let (neighbor_distance, neighbor_sources) = distances
                 .entry(neighbor.clone())
                 .or_insert((usize::MAX, vec![]));

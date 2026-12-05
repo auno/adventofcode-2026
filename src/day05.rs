@@ -1,45 +1,45 @@
-use std::str::FromStr;
+use std::{collections::VecDeque, str::FromStr};
 
 use anyhow::{Error, Result, bail};
 use aoc_runner_derive::{aoc, aoc_generator};
-use itertools::{Itertools, repeat_n};
+use itertools::Itertools;
 
-use crate::utils::path_finding::reachable;
+use crate::utils::{path_finding::reachable};
+
+fn to_digits(value: u32, radix: u32) -> VecDeque<u32> {
+    let mut value = value;
+    let mut digits = VecDeque::new();
+
+    loop {
+        digits.push_front(value % radix);
+        value /= radix;
+
+        if value == 0 {
+            break;
+        }
+    }
+
+    digits
+}
+
+fn from_digits(digits: impl IntoIterator<Item = u32>) -> u32 {
+    let mut digits = digits.into_iter().peekable();
+
+    if digits.peek().is_none() {
+       return 0;
+    }
+
+    digits.fold(0, |acc, d| acc * 10 + d)
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Button {
     Append(u32),
     Multiply(u32),
     Divide(u32),
-    Replace(char, char),
+    Replace(u32, u32),
     Octal,
     Backspace,
-}
-
-impl Button {
-    fn apply(&self, v: u32) -> u32 {
-        match self {
-            Button::Append(a) => v * 10 + a,
-            Button::Multiply(a) => v * a,
-            Button::Divide(a) => v / a,
-            Button::Replace(a, b) => {
-                v.to_string()
-                    .chars()
-                    .map(|digit| {
-                        if digit == *a {
-                            *b
-                        } else {
-                            digit
-                        }
-                    })
-                    .collect::<String>()
-                    .parse()
-                    .unwrap()
-            },
-            Button::Octal => format!("{:o}", v).parse().unwrap(),
-            Button::Backspace => v / 10,
-        }
-    }
 }
 
 impl FromStr for Button {
@@ -61,11 +61,7 @@ impl FromStr for Button {
         }
 
         if let Some((a, b)) = s.split_once("->") {
-            let ([a], [b]) = (&a.chars().collect_vec()[..], &b.chars().collect_vec()[..]) else {
-                bail!("Invalid replace button: {s}");
-            };
-
-            return Ok(Button::Replace(*a, *b));
+            return Ok(Button::Replace(a.parse()?, b.parse()?));
         }
 
         if let Some(tail) = s.strip_prefix("/") {
@@ -80,6 +76,34 @@ impl FromStr for Button {
     }
 }
 
+impl Button {
+    fn apply(&self, value: u32) -> u32 {
+        match self {
+            Button::Append(a) => value * 10 + a,
+            Button::Multiply(a) => value * a,
+            Button::Divide(a) => value / a,
+            Button::Replace(a, b) => {
+                let new_digits = to_digits(value, 10)
+                    .into_iter()
+                    .map(|d| {
+                        if d == *a {
+                            *b
+                        } else {
+                            d
+                        }
+                    })
+                    .collect_vec();
+
+                from_digits(new_digits)
+            },
+            Button::Octal => {
+                from_digits(to_digits(value, 8))
+            },
+            Button::Backspace => value / 10,
+        }
+    }
+}
+
 type Input = Vec<Button>;
 
 #[aoc_generator(day5)]
@@ -91,27 +115,12 @@ fn parse(input: &str) -> Result<Input> {
         .try_collect()
 }
 
-fn evaluate(button_sequence: Vec<&Button>) -> u32 {
-    button_sequence
-        .into_iter()
-        .fold(0, |acc, button| {
-            button.apply(acc)
-        })
-}
+fn solve(input: &Input, limit: Option<usize>) -> u32 {
+    let possible_numbers = reachable(0, |num, current_num_buttons| {
+        if let Some(limit) = limit && current_num_buttons >= limit {
+            return vec![];
+        }
 
-#[aoc(day5, part1)]
-fn part1(input: &Input) -> u32 {
-    (1..=3)
-        .into_iter()
-        .flat_map(|len| repeat_n(input.iter(), len).multi_cartesian_product())
-        .map(|seq| evaluate(seq))
-        .unique()
-        .sum()
-}
-
-#[aoc(day5, part2)]
-fn part2(input: &Input) -> u32 {
-    let possible_numbers = reachable(0, |num| {
         input
             .iter()
             .filter_map(|button| {
@@ -129,6 +138,16 @@ fn part2(input: &Input) -> u32 {
     possible_numbers
         .into_iter()
         .sum()
+}
+
+#[aoc(day5, part1)]
+fn part1(input: &Input) -> u32 {
+    solve(input, Some(3))
+}
+
+#[aoc(day5, part2)]
+fn part2(input: &Input) -> u32 {
+    solve(input, None)
 }
 
 #[cfg(test)]
