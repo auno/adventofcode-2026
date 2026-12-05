@@ -104,6 +104,20 @@ pub fn distance_to_target<SearchNode, IsTargetFn> (
         .min()
 }
 
+pub fn reachable<SearchNode> (
+    source: SearchNode,
+    neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,
+) -> HashSet<SearchNode> where
+    SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
+{
+    let (distances_with_previous, _) = distances_impl(source, neighbors, |_| false, false);
+
+    distances_with_previous
+        .keys()
+        .copied()
+        .collect()
+}
+
 fn distances_impl<SearchNode, IsTargetFn> (
     source: SearchNode,
     neighbors: impl Fn(&SearchNode) -> Vec<(SearchNode, usize)>,

@@ -4,6 +4,8 @@ use anyhow::{Error, Result, bail};
 use aoc_runner_derive::{aoc, aoc_generator};
 use itertools::{Itertools, repeat_n};
 
+use crate::utils::path_finding::reachable;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Button {
     Append(u32),
@@ -14,10 +16,35 @@ enum Button {
     Backspace,
 }
 
+impl Button {
+    fn apply(&self, v: u32) -> u32 {
+        match self {
+            Button::Append(a) => v * 10 + a,
+            Button::Multiply(a) => v * a,
+            Button::Divide(a) => v / a,
+            Button::Replace(a, b) => {
+                v.to_string()
+                    .chars()
+                    .map(|digit| {
+                        if digit == *a {
+                            *b
+                        } else {
+                            digit
+                        }
+                    })
+                    .collect::<String>()
+                    .parse()
+                    .unwrap()
+            },
+            Button::Octal => format!("{:o}", v).parse().unwrap(),
+            Button::Backspace => v / 10,
+        }
+    }
+}
+
 impl FromStr for Button {
     type Err = Error;
 
-    // [A] [*A] [/A] [A->B] [oct] [bksp]
     fn from_str(s: &str) -> Result<Self> {
         if !s.starts_with('[') || !s.ends_with(']') {
             bail!("Invalid button: {s}");
@@ -68,27 +95,7 @@ fn evaluate(button_sequence: Vec<&Button>) -> u32 {
     button_sequence
         .into_iter()
         .fold(0, |acc, button| {
-            match button {
-                Button::Append(a) => acc * 10 + a,
-                Button::Multiply(a) => acc * a,
-                Button::Divide(a) => acc / a,
-                Button::Replace(a, b) => {
-                    acc.to_string()
-                        .chars()
-                        .map(|digit| {
-                            if digit == *a {
-                                *b
-                            } else {
-                                digit
-                            }
-                        })
-                        .collect::<String>()
-                        .parse()
-                        .unwrap()
-                },
-                Button::Octal => format!("{:o}", acc).parse().unwrap(),
-                Button::Backspace => acc / 10,
-            }
+            button.apply(acc)
         })
 }
 
@@ -99,6 +106,28 @@ fn part1(input: &Input) -> u32 {
         .flat_map(|len| repeat_n(input.iter(), len).multi_cartesian_product())
         .map(|seq| evaluate(seq))
         .unique()
+        .sum()
+}
+
+#[aoc(day5, part2)]
+fn part2(input: &Input) -> u32 {
+    let possible_numbers = reachable(0, |num| {
+        input
+            .iter()
+            .filter_map(|button| {
+                let n = button.apply(*num);
+
+                if n >= 10000 {
+                    return None;
+                }
+
+                Some((n, 1))
+            })
+            .collect_vec()
+    });
+
+    possible_numbers
+        .into_iter()
         .sum()
 }
 
@@ -114,5 +143,15 @@ mod tests {
     #[test]
     fn part1_input() {
         assert_eq!(20946, part1(&parse(include_str!("../input/2026/day5.txt")).unwrap()));
+    }
+
+    #[test]
+    fn part2_example1() {
+        assert_eq!(35332647, part2(&parse("[9] [*9] [/2] [1->9] [oct] [bksp]").unwrap()));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(38466243, part2(&parse(include_str!("../input/2026/day5.txt")).unwrap()));
     }
 }
