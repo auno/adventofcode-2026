@@ -7,11 +7,12 @@ use std::hash::Hash;
 use hashbrown::{HashMap, HashSet};
 use itertools::Itertools;
 
-type Distances<SearchNode> = HashMap<SearchNode, (usize, Vec<SearchNode>)>;
+type DistancesWithPrevious<SearchNode> = HashMap<SearchNode, (usize, Vec<SearchNode>)>;
+type Distances<SearchNode> = HashMap<SearchNode, usize>;
 pub type PathMap<SearchNode> = HashMap<SearchNode, Vec<SearchNode>>;
 
 fn resolve_path_map<SearchNode>(
-    distances: &Distances<SearchNode>,
+    distances: &DistancesWithPrevious<SearchNode>,
     targets: &[SearchNode]
 ) -> PathMap<SearchNode> where
     SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
@@ -41,7 +42,7 @@ fn resolve_path_map<SearchNode>(
 }
 
 pub fn shortest_paths_to_target<SearchNode, IsTargetFn> (
-    source: SearchNode,
+    sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
 ) -> Option<(usize, PathMap<SearchNode>)> where
@@ -49,7 +50,7 @@ pub fn shortest_paths_to_target<SearchNode, IsTargetFn> (
     IsTargetFn: Fn(&SearchNode) -> bool + Copy,
 {
     let (distances, reached_targets) = distances_impl(
-        source,
+        sources,
         neighbors,
         is_target,
         true
@@ -79,7 +80,7 @@ pub fn shortest_paths_to_target<SearchNode, IsTargetFn> (
 }
 
 pub fn distance_to_target<SearchNode, IsTargetFn> (
-    source: SearchNode,
+    sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
 ) -> Option<usize> where
@@ -87,7 +88,7 @@ pub fn distance_to_target<SearchNode, IsTargetFn> (
     IsTargetFn: Fn(&SearchNode) -> bool + Copy,
 {
     let (distances, targets_reached) = distances_impl(
-        source,
+        sources,
         neighbors,
         is_target,
         false,
@@ -105,12 +106,12 @@ pub fn distance_to_target<SearchNode, IsTargetFn> (
 }
 
 pub fn reachable<SearchNode> (
-    source: SearchNode,
+    sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
 ) -> HashSet<SearchNode> where
     SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
 {
-    let (distances_with_previous, _) = distances_impl(source, neighbors, |_| false, false);
+    let (distances_with_previous, _) = distances_impl(sources, neighbors, |_| false, false);
 
     distances_with_previous
         .keys()
@@ -118,17 +119,39 @@ pub fn reachable<SearchNode> (
         .collect()
 }
 
+pub fn distances<SearchNode> (
+    sources: &[SearchNode],
+    neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
+) -> Distances<SearchNode> where
+    SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
+{
+    let (distances_with_previous, _) = distances_impl(sources, neighbors, |_| false, false);
+
+    distances_with_previous
+        .into_iter()
+        .map(|(node, (distance, _))| (node, distance))
+        .collect()
+}
+
 fn distances_impl<SearchNode, IsTargetFn> (
-    source: SearchNode,
+    sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
     break_at_target: bool,
-) -> (Distances<SearchNode>, Vec<SearchNode>) where
+) -> (DistancesWithPrevious<SearchNode>, Vec<SearchNode>) where
     SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
     IsTargetFn: Fn(&SearchNode) -> bool + Copy,
 {
-    let mut distances = HashMap::from([(source.clone(), (0, vec![]))]);
-    let mut queue = BinaryHeap::from([(Reverse(0), source.clone())]);
+    let mut distances = HashMap::from_iter(
+        sources
+            .into_iter()
+            .map(|source| (source.clone(), (0, vec![])))
+    );
+    let mut queue = BinaryHeap::from_iter(
+        sources
+            .into_iter()
+            .map(|source| (Reverse(0), source.clone()))
+    );
     let mut targets_reached = vec![];
 
     while let Some((Reverse(distance), current)) = queue.pop() {

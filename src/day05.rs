@@ -116,7 +116,7 @@ fn parse(input: &str) -> Result<Input> {
 }
 
 fn solve(input: &Input, limit: Option<usize>) -> u32 {
-    let possible_numbers = reachable(0, |num, current_num_buttons| {
+    let possible_numbers = reachable(&[0], |num, current_num_buttons| {
         if let Some(limit) = limit && current_num_buttons >= limit {
             return vec![];
         }
