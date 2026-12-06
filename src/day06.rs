@@ -5,10 +5,10 @@ use aoc_runner_derive::{aoc, aoc_generator};
 use hashbrown::{HashMap, HashSet};
 use itertools::Itertools;
 
-use crate::utils::path_finding::distances;
-
 type Input = HashMap<u32, HashSet<u32>>;
 type Point = (isize, isize);
+type PointMap = Vec<Vec<u32>>;
+type InversePointMap = HashMap<u32, Point>;
 
 #[aoc_generator(day6)]
 fn parse(input: &str) -> Result<Input> {
@@ -32,34 +32,45 @@ fn parse(input: &str) -> Result<Input> {
         })
 }
 
+fn map_connections(connections: &HashMap<u32, HashSet<u32>>) -> Option<(PointMap, InversePointMap, isize)> {
+    let size = connections.len().isqrt();
+    let mut map = vec![vec![0; size]; size];
+    let mut inverse_map = HashMap::new();
+
+    for i in 0..size {
+        for j in 0..size {
+            let light = match (i, j) {
+                (0, 0) => connections
+                    .into_iter()
+                    .find(|(candidate, cs)| !inverse_map.contains_key(*candidate) && cs.len() == 2)
+                    .map(|(l, _)| l)?,
+                (_, 0) => connections
+                    .get(&map[i-1][0])?
+                    .into_iter()
+                    .find(|candidate| !inverse_map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
+                (0, _) => connections
+                    .get(&map[i][j - 1])?
+                    .into_iter()
+                    .find(|candidate| !inverse_map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
+                (_, _) => connections
+                    .get(&map[i][j - 1])?
+                    .intersection(connections.get(&map[i-1][j])?).find(|candidate| !inverse_map.contains_key(*candidate))?,
+            };
+
+            map[i][j] = *light;
+            inverse_map.insert(*light, (i as isize, j as isize));
+        }
+    }
+
+    Some((map, inverse_map, size as isize))
+}
+
 #[aoc(day6, part1)]
 fn part1(input: &Input) -> Option<u32> {
-    let interior_lights = input
-        .into_iter()
-        .filter(|(_, connections)| connections.len() == 4)
-        .map(|(light, _)| *light)
-        .collect_vec();
+    let size = input.len().isqrt();
+    let (map, _, _) = map_connections(input)?;
 
-    let edge_lights = input
-        .into_iter()
-        .filter(|(_, connections)| connections.len() == 3)
-        .map(|(light, _)| *light)
-        .collect_vec();
-
-    let distance_to_light = distances(&edge_lights, |light, _| {
-        input
-            .get(light)
-            .into_iter()
-            .flatten()
-            .map(|neighbor| (*neighbor, 1))
-            .collect()
-    });
-
-    distance_to_light
-        .into_iter()
-        .filter(|(light, _)| interior_lights.contains(light))
-        .max_by_key(|(_, d)| *d)
-        .map(|(l, _)| l)
+    Some(map[size / 2][size / 2])
 }
 
 static TRANSFORMS: [fn(Point, isize) -> Point; 8] = [
@@ -74,44 +85,12 @@ static TRANSFORMS: [fn(Point, isize) -> Point; 8] = [
 ];
 
 fn part2_impl(connections: &Input, given: [Point; 3], target: u32) -> Option<String> {
-    let size = connections.len().isqrt();
-
-    let mut previous_line = vec![0u32; size];
-    let mut current_line = vec![0u32; size];
-    let mut map = HashMap::new();
-
-    for i in 0..size {
-        for j in 0..size {
-            let light = match (i, j) {
-                (0, 0) => connections
-                    .into_iter()
-                    .find(|(candidate, cs)| !map.contains_key(*candidate) && cs.len() == 2)
-                    .map(|(l, _)| l)?,
-                (_, 0) => connections
-                    .get(&previous_line[0])?
-                    .into_iter()
-                    .find(|candidate| !map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
-                (0, _) => connections
-                    .get(&current_line[j - 1])?
-                    .into_iter()
-                    .find(|candidate| !map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
-                (_, _) => connections
-                    .get(&current_line[j - 1])?
-                    .intersection(connections.get(&previous_line[j])?).find(|candidate| !map.contains_key(*candidate))?,
-            };
-
-            map.insert(*light, (i as isize, j as isize));
-            current_line[j] = *light;
-        }
-
-        previous_line = current_line;
-        current_line = vec![0u32; size];
-    }
+    let (_, inverse_map, size) = map_connections(connections)?;
 
     let found = [
-        map.get(&1)?,
-        map.get(&2)?,
-        map.get(&3)?,
+        inverse_map.get(&1)?,
+        inverse_map.get(&2)?,
+        inverse_map.get(&3)?,
     ];
 
     let (transform, (i_diff, j_diff)) = TRANSFORMS
@@ -119,7 +98,7 @@ fn part2_impl(connections: &Input, given: [Point; 3], target: u32) -> Option<Str
         .find_map(|transform| {
             found
                 .into_iter()
-                .map(|coords| transform(*coords, size as isize))
+                .map(|coords| transform(*coords, size))
                 .zip(given)
                 .map(|((ai, aj), (bi, bj))| (bi - ai, bj - aj))
                 .all_equal_value()
@@ -127,7 +106,7 @@ fn part2_impl(connections: &Input, given: [Point; 3], target: u32) -> Option<Str
                 .map(|diff| (transform, diff))
         })?;
 
-    let (i, j) = transform(*map.get(&target)?, size as isize);
+    let (i, j) = transform(*inverse_map.get(&target)?, size);
 
     Some(format!("{},{}", i_diff + i, j_diff + j))
 }
