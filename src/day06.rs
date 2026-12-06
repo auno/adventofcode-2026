@@ -8,6 +8,7 @@ use itertools::Itertools;
 use crate::utils::path_finding::distances;
 
 type Input = HashMap<u32, HashSet<u32>>;
+type Point = (isize, isize);
 
 #[aoc_generator(day6)]
 fn parse(input: &str) -> Result<Input> {
@@ -61,6 +62,81 @@ fn part1(input: &Input) -> Option<u32> {
         .map(|(l, _)| l)
 }
 
+static TRANSFORMS: [fn(Point, isize) -> Point; 8] = [
+    |(i, j), _| (i, j),
+    |(i, j), size| (j, size - 1 - i),
+    |(i, j), size| (size - 1 - i, size - 1 - j),
+    |(i, j), size| (size - 1 - j, i),
+    |(i, j), size| (i, size - 1 - j),
+    |(i, j), size| (size - 1 - j, size - 1 - i),
+    |(i, j), size| (size - 1 - i, j),
+    |(i, j), _| (j, i),
+];
+
+fn part2_impl(connections: &Input, given: [Point; 3], target: u32) -> Option<String> {
+    let size = connections.len().isqrt();
+
+    let mut previous_line = vec![0u32; size];
+    let mut current_line = vec![0u32; size];
+    let mut map = HashMap::new();
+
+    for i in 0..size {
+        for j in 0..size {
+            let light = match (i, j) {
+                (0, 0) => connections
+                    .into_iter()
+                    .find(|(candidate, cs)| !map.contains_key(*candidate) && cs.len() == 2)
+                    .map(|(l, _)| l)?,
+                (_, 0) => connections
+                    .get(&previous_line[0])?
+                    .into_iter()
+                    .find(|candidate| !map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
+                (0, _) => connections
+                    .get(&current_line[j - 1])?
+                    .into_iter()
+                    .find(|candidate| !map.contains_key(*candidate) && connections.get(*candidate).map_or_default(|cs| cs.len() <= 3))?,
+                (_, _) => connections
+                    .get(&current_line[j - 1])?
+                    .intersection(connections.get(&previous_line[j])?).find(|candidate| !map.contains_key(*candidate))?,
+            };
+
+            map.insert(*light, (i as isize, j as isize));
+            current_line[j] = *light;
+        }
+
+        previous_line = current_line;
+        current_line = vec![0u32; size];
+    }
+
+    let found = [
+        map.get(&1)?,
+        map.get(&2)?,
+        map.get(&3)?,
+    ];
+
+    let (transform, (i_diff, j_diff)) = TRANSFORMS
+        .into_iter()
+        .find_map(|transform| {
+            found
+                .into_iter()
+                .map(|coords| transform(*coords, size as isize))
+                .zip(given)
+                .map(|((ai, aj), (bi, bj))| (bi - ai, bj - aj))
+                .all_equal_value()
+                .ok()
+                .map(|diff| (transform, diff))
+        })?;
+
+    let (i, j) = transform(*map.get(&target)?, size as isize);
+
+    Some(format!("{},{}", i_diff + i, j_diff + j))
+}
+
+#[aoc(day6, part2)]
+fn part2(input: &Input) -> Option<String> {
+    part2_impl(input, [(47, 30), (29, 59), (56, 35)], 2026)
+}
+
 #[cfg(test)]
 mod tests {
     use indoc::indoc;
@@ -85,5 +161,15 @@ mod tests {
     #[test]
     fn part1_input() {
         assert_eq!(Some(972), part1(&parse(include_str!("../input/2026/day6.txt")).unwrap()));
+    }
+
+    #[test]
+    fn part2_example1() {
+        assert_eq!(Some("12,22".to_string()), part2_impl(&parse(EXAMPLE1).unwrap(), [(11,20), (10,22), (12,20)], 7));
+    }
+
+    #[test]
+    fn part2_input() {
+        assert_eq!(Some("36,53".to_string()), part2(&parse(include_str!("../input/2026/day6.txt")).unwrap()));
     }
 }
