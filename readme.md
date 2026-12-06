@@ -18,3 +18,4 @@ naming), you can run any specific day's solution using something like
 | [Day 03](./src/day03.rs) | ⭐⭐ | 07:26:51 | 07:48:52 |
 | [Day 04](./src/day04.rs) | ⭐⭐ | 02:42:33 | 02:55:32 |
 | [Day 05](./src/day05.rs) | ⭐⭐ | 04:43:19 | 06:12:04 |
+| [Day 06](./src/day06.rs) | ⭐⭐ | 06:07:44 | 09:43:53 |
