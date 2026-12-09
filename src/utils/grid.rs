@@ -2,7 +2,7 @@
 #![allow(private_bounds)]
 
 use std::collections::HashMap;
-use std::fmt::{Debug, Display};
+use std::fmt::{Debug, Display, Write};
 use std::ops::{Index, IndexMut};
 
 use anyhow::{bail, Context, Error, Result};
@@ -357,5 +357,24 @@ impl<T> Grid<T> where
     pub fn parse(input: &str) -> Result<Grid<T>> {
         Self::parse_with_position_detection(input, &[], None)
             .map(|(grid, _)| grid)
+    }
+}
+
+impl<T> Debug for Grid<T> where
+    T: Clone,
+    char: for<'a> From<&'a T>
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (p, (_, row)) in (&self.into_iter().chunk_by(|(Position(row, _), _)| *row)).into_iter().with_position() {
+            for (_, t) in row {
+                f.write_char(t.into())?;
+            }
+
+            if !p.is_last() {
+                f.write_char('\n')?;
+            }
+        }
+
+        Ok(())
     }
 }
