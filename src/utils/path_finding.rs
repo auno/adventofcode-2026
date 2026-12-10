@@ -84,7 +84,7 @@ pub fn distance_to_target<SearchNode, IsTargetFn> (
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
     is_target: IsTargetFn,
 ) -> Option<usize> where
-    SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
+    SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
     IsTargetFn: Fn(&SearchNode) -> bool + Copy,
 {
     let (distances, targets_reached) = distances_impl(
@@ -109,13 +109,13 @@ pub fn reachable<SearchNode> (
     sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
 ) -> HashSet<SearchNode> where
-    SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
+    SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
 {
     let (distances_with_previous, _) = distances_impl(sources, neighbors, |_| false, false);
 
     distances_with_previous
         .keys()
-        .copied()
+        .cloned()
         .collect()
 }
 
@@ -123,7 +123,7 @@ pub fn distances<SearchNode> (
     sources: &[SearchNode],
     neighbors: impl Fn(&SearchNode, usize) -> Vec<(SearchNode, usize)>,
 ) -> Distances<SearchNode> where
-    SearchNode: Copy + Clone + PartialEq + PartialOrd + Ord + Hash,
+    SearchNode: Clone + PartialEq + PartialOrd + Ord + Hash,
 {
     let (distances_with_previous, _) = distances_impl(sources, neighbors, |_| false, false);
 
